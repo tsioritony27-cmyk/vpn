@@ -19,8 +19,16 @@ export default function DashboardScreen() {
     isUnstable,
   } = useVpnStatus();
 
-  const statusLabel = isConnected ? i18n.t('vpnConnected') : isUnstable ? i18n.t('vpnUnstable') : i18n.t('vpnDisconnected');
-  const statusPriority = isConnected ? 'info' : isUnstable ? 'important' : 'critical';
+  let statusLabel = i18n.t('vpnDisconnected');
+  let statusPriority: 'critical' | 'important' | 'info' = 'critical';
+
+  if (isConnected) {
+    statusLabel = i18n.t('vpnConnected');
+    statusPriority = 'info';
+  } else if (isUnstable) {
+    statusLabel = i18n.t('vpnUnstable');
+    statusPriority = 'important';
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.container}>

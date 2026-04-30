@@ -9,6 +9,26 @@ interface User {
 
 const STORAGE_KEY = 'vpn_monitor_user';
 
+function validateLogin(email?: string, password?: string) {
+  if (!email || !password) throw new Error('Veuillez remplir tous les champs');
+  if (password.length < 6) throw new Error('Le mot de passe doit contenir au moins 6 caractères');
+}
+
+function validateRegistration(email?: string, password?: string, confirmPassword?: string) {
+  if (!email || !password) throw new Error('Veuillez remplir tous les champs');
+  if (password !== confirmPassword) throw new Error('Les mots de passe ne correspondent pas');
+  if (password.length < 6) throw new Error('Le mot de passe doit contenir au moins 6 caractères');
+  if (!email.includes('@')) throw new Error('Adresse e-mail invalide');
+}
+
+function createMockUser(email: string): User {
+  return {
+    id: `user_${Date.now()}`,
+    email,
+    displayName: email.split('@')[0],
+  };
+}
+
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -23,7 +43,7 @@ export function useAuth() {
       const stored = await SecureStore.getItemAsync(STORAGE_KEY);
       if (stored) setUser(JSON.parse(stored));
     } catch (e) {
-      console.log('No stored user');
+      console.error('Failed to load user:', e);
     } finally {
       setIsLoading(false);
     }
@@ -33,19 +53,14 @@ export function useAuth() {
     setIsLoading(true);
     setError(null);
     try {
-      // Simulated auth for MVP
-      if (!email || !password) throw new Error('Veuillez remplir tous les champs');
-      if (password.length < 6) throw new Error('Le mot de passe doit contenir au moins 6 caractères');
+      validateLogin(email, password);
 
-      const mockUser: User = {
-        id: `user_${Date.now()}`,
-        email,
-        displayName: email.split('@')[0],
-      };
+      const mockUser = createMockUser(email);
       await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(mockUser));
       setUser(mockUser);
       return true;
     } catch (e: any) {
+      console.error('Login error:', e);
       setError(e.message || 'Erreur de connexion');
       return false;
     } finally {
@@ -57,20 +72,14 @@ export function useAuth() {
     setIsLoading(true);
     setError(null);
     try {
-      if (!email || !password) throw new Error('Veuillez remplir tous les champs');
-      if (password !== confirmPassword) throw new Error('Les mots de passe ne correspondent pas');
-      if (password.length < 6) throw new Error('Le mot de passe doit contenir au moins 6 caractères');
-      if (!email.includes('@')) throw new Error('Adresse e-mail invalide');
+      validateRegistration(email, password, confirmPassword);
 
-      const mockUser: User = {
-        id: `user_${Date.now()}`,
-        email,
-        displayName: email.split('@')[0],
-      };
+      const mockUser = createMockUser(email);
       await SecureStore.setItemAsync(STORAGE_KEY, JSON.stringify(mockUser));
       setUser(mockUser);
       return true;
     } catch (e: any) {
+      console.error('Registration error:', e);
       setError(e.message || 'Erreur d\'inscription');
       return false;
     } finally {

@@ -1,3 +1,4 @@
+/* eslint-disable orphan-modules */
 import { StatusBar } from 'expo-status-bar';
 import { Platform, StyleSheet } from 'react-native';
 

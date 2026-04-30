@@ -1,3 +1,4 @@
+/* eslint-disable orphan-modules */
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
@@ -14,6 +15,7 @@ export {
   ErrorBoundary,
 } from 'expo-router';
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const unstable_settings = {
   // Ensure that reloading on `/modal` keeps a back button present.
   initialRouteName: '(tabs)',

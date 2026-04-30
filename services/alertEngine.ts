@@ -46,47 +46,66 @@ function addAlert(priority: AlertPriority, title: string, description: string, i
   return alert;
 }
 
-export function processMetrics(metrics: VpnMetrics): Alert | null {
-  let newAlert: Alert | null = null;
-  const now = Date.now();
-
-  // Critical: VPN disconnected
+function checkDisconnectAlert(metrics: VpnMetrics, now: number): Alert | null {
   if (metrics.status === 'disconnected' && lastStatus !== 'disconnected' && now > disconnectAlertCooldown) {
-    newAlert = addAlert('critical', i18n.t('vpnDisconnectedAlert'),
-      'La connexion VPN a été interrompue. Vos données ne sont plus protégées.', '🔴');
     disconnectAlertCooldown = now + 30000; // 30s cooldown
+    return addAlert('critical', i18n.t('vpnDisconnectedAlert'),
+      'La connexion VPN a été interrompue. Vos données ne sont plus protégées.', '🔴');
   }
+  return null;
+}
 
-  // Critical: Suspicious IP (simulated - 3% chance per check)
+function checkSuspiciousIpAlert(metrics: VpnMetrics): Alert | null {
   if (metrics.status === 'connected' && Math.random() < 0.003) {
-    newAlert = addAlert('critical', i18n.t('suspiciousIp'),
+    return addAlert('critical', i18n.t('suspiciousIp'),
       `Connexion suspecte détectée vers l'IP ${metrics.server.ip}. Vérification en cours.`, '⚠️');
   }
+  return null;
+}
 
-  // Important: High latency spike
+function checkHighLatencyAlert(metrics: VpnMetrics): Alert | null {
   if (metrics.latencyMs > 300 && lastLatency <= 300) {
-    newAlert = addAlert('important', 'Latence élevée détectée',
+    return addAlert('important', 'Latence élevée détectée',
       `La latence a atteint ${metrics.latencyMs}ms. La connexion peut être instable.`, '🟡');
   }
+  return null;
+}
 
-  // Important: Unstable connection
+function checkUnstableConnectionAlert(metrics: VpnMetrics): Alert | null {
   if (metrics.status === 'unstable' && lastStatus === 'connected') {
-    newAlert = addAlert('important', 'Connexion instable',
+    return addAlert('important', 'Connexion instable',
       'La qualité de la connexion VPN se dégrade. Surveillance en cours.', '🟠');
   }
+  return null;
+}
 
-  // Important: High packet loss
+function checkPacketLossAlert(metrics: VpnMetrics): Alert | null {
   if (metrics.packetLossPercent > 10 && metrics.status !== 'disconnected') {
-    newAlert = addAlert('important', 'Perte de paquets élevée',
+    return addAlert('important', 'Perte de paquets élevée',
       `${metrics.packetLossPercent}% des paquets sont perdus. Cela peut affecter votre connexion.`, '📉');
   }
+  return null;
+}
 
-  // Info: Long session (every 4 hours of simulated time)
+function checkLongSessionAlert(metrics: VpnMetrics): Alert | null {
   const sessionHours = (Date.now() - metrics.sessionStartTime) / 3600000;
   if (sessionHours > 0 && sessionHours % 4 < 0.002 && Math.random() < 0.01) {
-    addAlert('info', i18n.t('longSession'),
+    return addAlert('info', i18n.t('longSession'),
       `Votre session VPN est active depuis ${Math.floor(sessionHours)} heures.`, 'ℹ️');
   }
+  return null;
+}
+
+export function processMetrics(metrics: VpnMetrics): Alert | null {
+  const now = Date.now();
+  let newAlert: Alert | null = null;
+
+  newAlert = checkDisconnectAlert(metrics, now) || newAlert;
+  newAlert = checkSuspiciousIpAlert(metrics) || newAlert;
+  newAlert = checkHighLatencyAlert(metrics) || newAlert;
+  newAlert = checkUnstableConnectionAlert(metrics) || newAlert;
+  newAlert = checkPacketLossAlert(metrics) || newAlert;
+  newAlert = checkLongSessionAlert(metrics) || newAlert;
 
   lastStatus = metrics.status;
   lastLatency = metrics.latencyMs;

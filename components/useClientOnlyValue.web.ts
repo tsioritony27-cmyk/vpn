@@ -1,3 +1,4 @@
+/* eslint-disable orphan-modules */
 import React from 'react';
 
 // `useEffect` is not invoked during server rendering, meaning

@@ -1,9 +1,33 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   VpnMetrics, startSimulation, stopSimulation, addListener,
   formatBytes, formatSpeed, formatDuration,
 } from '../services/vpnSimulator';
 import { processMetrics } from '../services/alertEngine';
+
+function getFormattedMetrics(metrics: VpnMetrics | null) {
+  if (!metrics) {
+    return {
+      formattedUpload: '0 o',
+      formattedDownload: '0 o',
+      formattedUploadSpeed: '0 o/s',
+      formattedDownloadSpeed: '0 o/s',
+      isConnected: false,
+      isUnstable: false,
+      isDisconnected: true,
+    };
+  }
+
+  return {
+    formattedUpload: formatBytes(metrics.uploadBytes),
+    formattedDownload: formatBytes(metrics.downloadBytes),
+    formattedUploadSpeed: formatSpeed(metrics.uploadSpeed),
+    formattedDownloadSpeed: formatSpeed(metrics.downloadSpeed),
+    isConnected: metrics.status === 'connected',
+    isUnstable: metrics.status === 'unstable',
+    isDisconnected: metrics.status === 'disconnected',
+  };
+}
 
 export function useVpnStatus() {
   const [metrics, setMetrics] = useState<VpnMetrics | null>(null);
@@ -34,20 +58,11 @@ export function useVpnStatus() {
     };
   }, []);
 
-  const formattedUpload = metrics ? formatBytes(metrics.uploadBytes) : '0 o';
-  const formattedDownload = metrics ? formatBytes(metrics.downloadBytes) : '0 o';
-  const formattedUploadSpeed = metrics ? formatSpeed(metrics.uploadSpeed) : '0 o/s';
-  const formattedDownloadSpeed = metrics ? formatSpeed(metrics.downloadSpeed) : '0 o/s';
+  const formattedStats = getFormattedMetrics(metrics);
 
   return {
     metrics,
     sessionTime,
-    formattedUpload,
-    formattedDownload,
-    formattedUploadSpeed,
-    formattedDownloadSpeed,
-    isConnected: metrics?.status === 'connected',
-    isUnstable: metrics?.status === 'unstable',
-    isDisconnected: metrics?.status === 'disconnected' || !metrics,
+    ...formattedStats,
   };
 }
